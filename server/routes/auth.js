@@ -1,0 +1,35 @@
+import { Router } from 'express';
+import Admin from '../models/Admin.js';
+import { adminOnly, signAdminToken } from '../middleware/auth.js';
+import { authLimiter } from '../middleware/limiters.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { ApiError, validate } from '../utils/http.js';
+import { loginSchema } from '../schemas.js';
+
+const router = Router();
+
+router.post(
+  '/login',
+  authLimiter,
+  asyncHandler(async (request, response) => {
+    const { email, password } = validate(loginSchema, request.body);
+    const admin = await Admin.findOne({ email });
+    if (!admin || !(await admin.comparePassword(password))) {
+      throw new ApiError(401, 'Invalid email or password');
+    }
+    response.json({
+      token: signAdminToken(admin),
+      admin: { id: admin._id, name: admin.name, email: admin.email, role: admin.role }
+    });
+  })
+);
+
+router.get('/me', adminOnly, (request, response) => {
+  response.json({ admin: request.admin });
+});
+
+router.post('/logout', adminOnly, (request, response) => {
+  response.json({ message: 'Signed out' });
+});
+
+export default router;
