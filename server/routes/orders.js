@@ -22,13 +22,21 @@ router.post(
     const payload = validate(orderCreateSchema, request.body);
 
     const requested = new Map();
+    const productTotals = new Map();
     for (const line of payload.items) {
-      const nextQuantity = (requested.get(line.productId) || 0) + line.quantity;
+      const variantName = line.variantName ? line.variantName.trim() : null;
+      const lineKey = `${line.productId}::${variantName || ''}`;
+      const existing = requested.get(lineKey) || { productId: line.productId, variantName, quantity: 0 };
+      const nextQuantity = existing.quantity + line.quantity;
       if (nextQuantity > 20) throw new ApiError(400, 'Maximum 20 units of one product per order');
-      requested.set(line.productId, nextQuantity);
+      requested.set(lineKey, { ...existing, quantity: nextQuantity });
+
+      const productSum = (productTotals.get(line.productId) || 0) + line.quantity;
+      if (productSum > 20) throw new ApiError(400, 'Maximum 20 units of one product per order');
+      productTotals.set(line.productId, productSum);
     }
 
-    const productIds = [...requested.keys()];
+    const productIds = [...productTotals.keys()];
     const products = await Product.find({ _id: { $in: productIds } }).lean();
     if (products.length !== productIds.length) {
       throw new ApiError(400, 'One or more products could not be found');
@@ -38,19 +46,37 @@ router.post(
     const orderItems = [];
     let subtotal = 0;
 
-    for (const [productId, quantity] of requested) {
+    for (const { productId, variantName, quantity } of requested.values()) {
       const product = productMap.get(productId);
       if (!product) throw new ApiError(400, 'One or more products could not be found');
-      if (product.stock < quantity) {
-        throw new ApiError(409, `${product.name} has only ${product.stock} left in stock`);
+
+      let matchedVariant = null;
+      if (variantName && Array.isArray(product.variants) && product.variants.length > 0) {
+        matchedVariant = product.variants.find((v) => v.name === variantName);
+        if (!matchedVariant) {
+          throw new ApiError(400, `Selected option "${variantName}" for ${product.name} is no longer available`);
+        }
       }
-      subtotal += product.price * quantity;
+
+      const unitPrice = matchedVariant ? matchedVariant.price : product.price;
+      const availableStock = matchedVariant ? matchedVariant.stock : product.stock;
+
+      if (availableStock < quantity) {
+        throw new ApiError(
+          409,
+          `${product.name}${matchedVariant ? ` (${matchedVariant.name})` : ''} has only ${availableStock} left in stock`
+        );
+      }
+
+      subtotal += unitPrice * quantity;
       orderItems.push({
         product: product._id,
         name: product.name,
+        variantName: matchedVariant ? matchedVariant.name : null,
         brand: product.brand,
-        price: product.price,
+        price: unitPrice,
         quantity,
+        image: matchedVariant?.image || product.image || null,
         art: product.art,
         colorway: product.colorway
       });
@@ -78,10 +104,19 @@ router.post(
     const decremented = [];
     try {
       for (const item of orderItems) {
-        const result = await Product.updateOne(
-          { _id: item.product, stock: { $gte: item.quantity } },
-          { $inc: { stock: -item.quantity } }
-        );
+        const result = item.variantName
+          ? await Product.updateOne(
+              {
+                _id: item.product,
+                variants: { $elemMatch: { name: item.variantName, stock: { $gte: item.quantity } } }
+              },
+              { $inc: { 'variants.$.stock': -item.quantity } }
+            )
+          : await Product.updateOne(
+              { _id: item.product, stock: { $gte: item.quantity } },
+              { $inc: { stock: -item.quantity } }
+            );
+
         if (result.modifiedCount !== 1) {
           throw new ApiError(409, `${item.name} just sold out. Please try again.`);
         }
@@ -90,7 +125,12 @@ router.post(
     } catch (error) {
       await Promise.all(
         decremented.map((item) =>
-          Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } })
+          item.variantName
+            ? Product.updateOne(
+                { _id: item.product, 'variants.name': item.variantName },
+                { $inc: { 'variants.$.stock': item.quantity } }
+              )
+            : Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } })
         )
       );
       await Order.deleteOne({ _id: order._id });
@@ -152,13 +192,46 @@ router.patch(
       throw new ApiError(400, 'Invalid order id');
     }
     const { status } = validate(statusSchema, request.body);
-    const order = await Order.findByIdAndUpdate(
-      request.params.id,
-      { $set: { status } },
-      { new: true, runValidators: true }
-    );
-    if (!order) throw new ApiError(404, 'Order not found');
-    response.json({ message: 'Order status updated', order });
+    const existing = await Order.findById(request.params.id);
+    if (!existing) throw new ApiError(404, 'Order not found');
+
+    const wasCancelled = existing.status === 'cancelled';
+    const willCancel = status === 'cancelled';
+
+    if (!wasCancelled && willCancel) {
+      await Promise.all(
+        existing.items.map((item) =>
+          item.variantName
+            ? Product.updateOne(
+                { _id: item.product, 'variants.name': item.variantName },
+                { $inc: { 'variants.$.stock': item.quantity } }
+              )
+            : Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } })
+        )
+      );
+    } else if (wasCancelled && !willCancel) {
+      for (const item of existing.items) {
+        const result = item.variantName
+          ? await Product.updateOne(
+              {
+                _id: item.product,
+                variants: { $elemMatch: { name: item.variantName, stock: { $gte: item.quantity } } }
+              },
+              { $inc: { 'variants.$.stock': -item.quantity } }
+            )
+          : await Product.updateOne(
+              { _id: item.product, stock: { $gte: item.quantity } },
+              { $inc: { stock: -item.quantity } }
+            );
+        if (result.modifiedCount !== 1) {
+          throw new ApiError(409, `${item.name} does not have enough stock to reopen this order`);
+        }
+      }
+    }
+
+    existing.status = status;
+    await existing.save();
+    response.json({ message: 'Order status updated', order: existing });
   })
 );
 

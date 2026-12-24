@@ -40,7 +40,7 @@ export default function Cart() {
                   <Link to="/shop" className="text-link">Continue shopping <Icons.ArrowUpRight size={15} /></Link>
                 </div>
                 <AnimatePresence initial={false}>
-                  {items.map((item) => <CartLineItem key={item._id} item={item} />)}
+                  {items.map((item) => <CartLineItem key={item.cartKey || item._id} item={item} />)}
                 </AnimatePresence>
                 <motion.div className="cart-note" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                   <Icons.ShieldCheck size={18} />

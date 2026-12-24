@@ -108,6 +108,7 @@ export const orderCreateSchema = z.object({
     .array(
       z.object({
         productId: objectId,
+        variantName: z.string().trim().max(120).nullable().optional(),
         quantity: z.number().int().min(1).max(20)
       })
     )
@@ -132,6 +133,36 @@ export const orderQuerySchema = z.object({
 
 export const statusSchema = z.object({
   status: z.enum(ORDER_STATUSES)
+});
+
+export const moyasarChargeSchema = z.object({
+  orderNumber: z.string().trim().min(4).max(60),
+  card: z.object({
+    name: z.string().trim().min(2).max(100),
+    number: z
+      .string()
+      .transform((v) => v.replace(/\s+/g, ''))
+      .refine((v) => /^\d{13,19}$/.test(v), 'Enter a valid 13–19 digit card number'),
+    month: z
+      .string()
+      .trim()
+      .regex(/^(0?[1-9]|1[0-2])$/, 'Enter a valid expiry month (01–12)')
+      .transform((v) => v.padStart(2, '0')),
+    year: z
+      .string()
+      .trim()
+      .regex(/^(\d{2}|\d{4})$/, 'Enter a valid expiry year')
+      .transform((v) => (v.length === 2 ? `20${v}` : v)),
+    cvc: z
+      .string()
+      .trim()
+      .regex(/^\d{3,4}$/, 'Enter a valid 3 or 4 digit CVC')
+  })
+});
+
+export const moyasarVerifySchema = z.object({
+  orderNumber: z.string().trim().min(4).max(60),
+  paymentId: z.string().trim().min(4).max(120)
 });
 
 export const loginSchema = z.object({

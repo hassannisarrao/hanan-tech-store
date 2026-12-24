@@ -63,7 +63,7 @@ export default function CartDrawer() {
               ) : (
                 <div className="cart-line-list">
                   <AnimatePresence initial={false}>
-                    {items.map((item) => <CartLineItem key={item._id} item={item} compact />)}
+                    {items.map((item) => <CartLineItem key={item.cartKey || item._id} item={item} compact />)}
                   </AnimatePresence>
                 </div>
               )}

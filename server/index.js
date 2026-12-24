@@ -15,6 +15,7 @@ import productRoutes from './routes/products.js';
 import orderRoutes from './routes/orders.js';
 import inquiryRoutes from './routes/inquiries.js';
 import adminRoutes from './routes/admin.js';
+import paymentRoutes from './routes/payments.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -47,6 +48,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/inquiries', inquiryRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api', notFound);
 
@@ -76,4 +78,12 @@ process.on('SIGINT', async () => {
   process.exit(0);
 });
 
-start();
+const isMainModule =
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMainModule) {
+  start();
+}
+
+export default app;

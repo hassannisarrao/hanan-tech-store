@@ -88,11 +88,6 @@ export default function AdminLoginModal({ isOpen, onClose }) {
             />
           </label>
 
-          <div className="admin-credentials-hint">
-            <ShieldCheck size={14} />
-            <span>Default Owner Login: <strong>owner@hanan.sa</strong> / <strong>ChangeMe123!</strong></span>
-          </div>
-
           <button type="submit" className="btn btn-primary btn-large btn-block" disabled={loading}>
             {loading ? (
               <><Loader2 className="spin" size={18} /> Authenticating...</>

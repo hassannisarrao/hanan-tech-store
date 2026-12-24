@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
-import { CATEGORIES } from '../../shared/catalog.js';
+import { CATEGORIES, slugify } from '../../shared/catalog.js';
 import { adminOnly } from '../middleware/auth.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiError, escapeRegex, validate } from '../utils/http.js';
@@ -100,7 +100,13 @@ router.put(
   '/:id',
   adminOnly,
   asyncHandler(async (request, response) => {
+    if (!mongoose.isValidObjectId(request.params.id)) {
+      throw new ApiError(400, 'Invalid product id');
+    }
     const data = validate(productUpdateSchema, request.body);
+    if (data.name) {
+      data.slug = slugify(data.name);
+    }
     const product = await Product.findByIdAndUpdate(request.params.id, { $set: data }, {
       new: true,
       runValidators: true
@@ -114,6 +120,9 @@ router.delete(
   '/:id',
   adminOnly,
   asyncHandler(async (request, response) => {
+    if (!mongoose.isValidObjectId(request.params.id)) {
+      throw new ApiError(400, 'Invalid product id');
+    }
     const product = await Product.findByIdAndDelete(request.params.id);
     if (!product) throw new ApiError(404, 'Product not found');
     response.json({ message: 'Product deleted' });
