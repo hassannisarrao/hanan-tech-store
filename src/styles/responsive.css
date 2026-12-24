@@ -67,10 +67,12 @@
   .detail-grid { grid-template-columns: 1fr; gap: 30px; }
   .detail-visual .product-visual.large { min-height: 360px; }
   .delivery-panel { grid-template-columns: 1fr; }
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+  .footer-brand { grid-column: 1 / -1; max-width: 520px; }
 }
 
 @media (max-width: 768px) {
-  .desktop-nav, .admin-shortcut { display: none; }
+  .desktop-nav, .nav-actions > .admin-shortcut { display: none; }
   .mobile-menu-button { display: grid; }
 
   .cart-button .cart-text { display: none; }
@@ -96,6 +98,11 @@
 /* ================= MOBILE PHONES (CRITICAL FIX FOR MOBILE PREVIEW) ================= */
 @media (max-width: 560px) {
   .container { width: calc(100% - 24px); }
+  .site-footer { margin-top: 56px; padding-top: 36px; }
+  .footer-newsletter { grid-template-columns: 1fr; gap: 20px; padding-bottom: 28px; }
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 26px 18px; padding: 28px 0; }
+  .footer-brand { grid-column: 1 / -1; }
+  .footer-bottom { align-items: flex-start; flex-direction: column; gap: 12px; }
 
   /* 2-Column Mobile Product Grid (Sleek App Style) */
   .product-grid,

@@ -3063,3 +3063,176 @@
 }
 
 .admin-credentials-hint strong { color: #ffffff; }
+
+/* ================= FOOTER ================= */
+.site-footer {
+  margin-top: 80px;
+  padding: 48px 0 20px;
+  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.footer-newsletter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.8fr);
+  align-items: center;
+  gap: 32px;
+  padding-bottom: 36px;
+  border-bottom: 1px solid var(--line);
+}
+
+.footer-newsletter h2 {
+  margin: 12px 0 8px;
+  color: #fff;
+  font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+}
+
+.footer-newsletter p,
+.footer-brand > p {
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.footer-newsletter form { min-width: 0; }
+.newsletter-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 5px 6px 5px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.newsletter-input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: #fff;
+  background: transparent;
+}
+
+.newsletter-input button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  color: #080d12;
+  background: var(--cyan);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.newsletter-input button:disabled { opacity: 0.65; }
+.footer-newsletter small { display: block; margin-top: 8px; color: var(--muted-2); }
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(130px, 1fr));
+  gap: 36px;
+  padding: 36px 0;
+}
+
+.footer-brand { max-width: 340px; }
+.footer-brand .logo { margin-bottom: 14px; }
+.footer-brand > p { margin: 0 0 18px; }
+.social-row { display: flex; align-items: center; gap: 8px; }
+.social-row a {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.social-row a:hover { color: #fff; border-color: var(--line-strong); }
+
+.footer-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.footer-column h4 {
+  margin: 0 0 4px;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.footer-column > a,
+.footer-column > span {
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.footer-column > a:hover { color: #fff; }
+.footer-column.footer-contact { gap: 12px; }
+.footer-column.footer-contact p {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-align: left;
+}
+.footer-column.footer-contact p svg { flex: none; margin-top: 2px; color: var(--muted-2); }
+.footer-column.footer-contact > span { padding-left: 24px; }
+
+.footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted-2);
+  font-size: 0.76rem;
+}
+
+.payment-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.payment-pills span {
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.admin-shortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.admin-shortcut:hover,
+.admin-shortcut.active {
+  border-color: rgba(56, 189, 248, 0.4);
+  color: var(--cyan);
+  background: rgba(56, 189, 248, 0.08);
+}

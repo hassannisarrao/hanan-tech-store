@@ -13,6 +13,7 @@ import {
   Cable,
   Cpu,
   Headphones,
+  LogIn,
   Watch
 } from 'lucide-react';
 import Logo from './Logo.jsx';
@@ -93,6 +94,14 @@ export default function Navbar({ onToggleSearch, searchOpen, setSearchOpen }) {
         </nav>
 
         <div className="nav-actions">
+          <Link
+            to="/admin"
+            className={`admin-shortcut ${location.pathname.startsWith('/admin') ? 'active' : ''}`}
+          >
+            <LogIn size={15} />
+            Admin login
+          </Link>
+
           <button
             type="button"
             className={`icon-button search-trigger ${searchOpen ? 'active' : ''}`}
@@ -181,6 +190,14 @@ export default function Navbar({ onToggleSearch, searchOpen, setSearchOpen }) {
                     <ArrowUpRight size={18} className="arrow-icon" />
                   </Link>
                 ))}
+                <Link
+                  to="/admin"
+                  className={`mobile-nav-item ${location.pathname.startsWith('/admin') ? 'active' : ''}`}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <span>Admin login</span>
+                  <LogIn size={18} />
+                </Link>
               </div>
 
               <div className="mobile-categories-section">
