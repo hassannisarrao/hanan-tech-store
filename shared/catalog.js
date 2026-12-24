@@ -77,6 +77,7 @@ export const SHIPPING_FREE_THRESHOLD = 1000;
 export const SHIPPING_FEE = 35;
 
 export const PAYMENT_METHODS = [
+  { value: 'card', label: 'Card (Mada / Visa / Mastercard)', icon: 'CreditCard' },
   { value: 'cash-on-delivery', label: 'Cash on delivery', icon: 'Banknote' },
   { value: 'bank-transfer', label: 'Bank transfer', icon: 'Landmark' }
 ];

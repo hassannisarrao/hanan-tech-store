@@ -8,7 +8,6 @@ import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
 import CartDrawer from './components/CartDrawer.jsx';
 import ScrollProgress from './components/ScrollProgress.jsx';
-import CursorGlow from './components/CursorGlow.jsx';
 import MobileBottomBar from './components/MobileBottomBar.jsx';
 import Home from './pages/Home.jsx';
 import Shop from './pages/Shop.jsx';
@@ -16,6 +15,7 @@ import ProductDetail from './pages/ProductDetail.jsx';
 import Cart from './pages/Cart.jsx';
 import Checkout from './pages/Checkout.jsx';
 import OrderSuccess from './pages/OrderSuccess.jsx';
+import TrackOrder from './pages/TrackOrder.jsx';
 import Contact from './pages/Contact.jsx';
 import Admin from './pages/Admin.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -38,8 +38,8 @@ function MainLayout() {
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">Skip to content</a>
       <ScrollProgress />
-      <CursorGlow />
       <ScrollToTop />
       {!isAdminPage && (
         <Navbar
@@ -50,6 +50,7 @@ function MainLayout() {
       )}
       <AnimatePresence mode="wait">
         <motion.main
+          id="main-content"
           key={location.pathname}
           className="page-shell"
           initial={{ opacity: 0, y: 12 }}
@@ -66,6 +67,7 @@ function MainLayout() {
             <Route path="/cart" element={<Cart />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/order/:orderNumber" element={<OrderSuccess />} />
+            <Route path="/track" element={<TrackOrder />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

@@ -181,8 +181,15 @@ function ProductFormModal({ form, setForm, editing, onChange, onSubmit, onClose,
   const [modalTab, setModalTab] = useState('form');
 
   function handleFileUpload(event) {
-    const file = event.target.files[0];
+    const file = event.target.files?.[0];
     if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      alert('Please choose an image smaller than 2MB.');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (e) => {
       setForm((prev) => ({ ...prev, image: e.target.result }));
@@ -261,14 +268,14 @@ function ProductFormModal({ form, setForm, editing, onChange, onSubmit, onClose,
               className={`modal-tab-btn ${modalTab === 'form' ? 'active' : ''}`}
               onClick={() => setModalTab('form')}
             >
-              📝 Product Details
+              <DynamicIcon name="FileText" size={15} /> Product Details
             </button>
             <button
               type="button"
               className={`modal-tab-btn ${modalTab === 'preview' ? 'active' : ''}`}
               onClick={() => setModalTab('preview')}
             >
-              👁️ Storefront Live Preview
+              <DynamicIcon name="Eye" size={15} /> Live Preview
             </button>
             <button type="button" className="close-modal-circle" onClick={onClose}><CloseIcon size={20} /></button>
           </div>
@@ -278,15 +285,15 @@ function ProductFormModal({ form, setForm, editing, onChange, onSubmit, onClose,
           <div className="modal-scroll-body">
             {/* PRODUCT PHOTO & GALLERY UPLOAD SECTION */}
             <div className="form-section-box">
-              <div className="section-title-tag">🖼️ Product Photo (Gallery Upload OR Image Link)</div>
+              <div className="section-title-tag">Product Photo (Upload or Image URL)</div>
               <div className="image-choice-grid">
                 <div className="choice-col">
                   <label className="upload-btn-label">
-                    <span>📁 Upload Photo from Gallery / Device</span>
+                    <span>Upload Photo from Device</span>
                     <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden-file-input" />
                     <div className="upload-trigger-box">
                       <DynamicIcon name="UploadCloud" size={20} />
-                      <span>Choose file from phone or computer</span>
+                      <span>Choose image file (max 2MB)</span>
                     </div>
                   </label>
 
@@ -415,7 +422,7 @@ function ProductFormModal({ form, setForm, editing, onChange, onSubmit, onClose,
 
             {/* PRICING & INVENTORY */}
             <div className="form-section-box">
-              <div className="section-title-tag">💰 Base Pricing & Inventory</div>
+              <div className="section-title-tag">Base Pricing & Inventory</div>
               <div className="modal-grid-2">
                 <label><span>Base Selling Price (SAR) *</span><input type="number" name="price" min="1" value={form.price} onChange={onChange} required placeholder="e.g. 4299" /></label>
                 <label><span>Original Price before Discount (SAR)</span><input type="number" name="oldPrice" min="1" value={form.oldPrice} onChange={onChange} placeholder="e.g. 4899" /></label>
@@ -430,7 +437,7 @@ function ProductFormModal({ form, setForm, editing, onChange, onSubmit, onClose,
 
             {/* DESCRIPTIONS & SPECS */}
             <div className="form-section-box">
-              <div className="section-title-tag">📝 Descriptions & Technical Specs</div>
+              <div className="section-title-tag">Descriptions & Technical Specs</div>
               <div className="modal-grid-1">
                 <label><span>Short Tagline / Summary *</span><input name="shortDescription" value={form.shortDescription} onChange={onChange} required placeholder="e.g. A17 Pro chip, Titanium design, 48MP main camera" /></label>
                 <label><span>Full Overview Description *</span><textarea name="description" value={form.description} onChange={onChange} required rows="3" placeholder="Full product overview for buyers..." /></label>
@@ -499,6 +506,7 @@ export default function Admin() {
 
   const [orderSearch, setOrderSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
@@ -620,7 +628,11 @@ export default function Admin() {
   }
 
   async function handleDelete(product) {
-    if (!window.confirm(`Delete "${product.name}"?`)) return;
+    if (confirmDeleteId !== product._id) {
+      setConfirmDeleteId(product._id);
+      return;
+    }
+    setConfirmDeleteId(null);
     try {
       await productsApi.remove(product._id, token);
       toast.success('Product deleted');
@@ -771,7 +783,7 @@ export default function Admin() {
               <div className="two-column-layout">
                 <div className="compact-card">
                   <div className="card-top-head">
-                    2 Recent Orders
+                    <h2>Recent Orders</h2>
                     <button type="button" className="text-link" onClick={() => setActiveTab('orders')}>All Orders →</button>
                   </div>
                   {recentOrders.length === 0 ? (
@@ -908,7 +920,16 @@ export default function Admin() {
                           <td>
                             <div className="table-actions-sm">
                               <button type="button" className="btn-act edit" onClick={() => openEdit(product)}>Edit</button>
-                              <button type="button" className="btn-act del" onClick={() => handleDelete(product)}>Delete</button>
+                              <button
+                                type="button"
+                                className="btn-act del"
+                                onClick={() => handleDelete(product)}
+                                onBlur={() => {
+                                  if (confirmDeleteId === product._id) setConfirmDeleteId(null);
+                                }}
+                              >
+                                {confirmDeleteId === product._id ? 'Confirm?' : 'Delete'}
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -974,7 +995,14 @@ export default function Admin() {
                             </div>
                           </td>
                           <td>{order.items.reduce((acc, item) => acc + item.quantity, 0)} items</td>
-                          <td><strong className="text-cyan">{formatPrice(order.total)}</strong></td>
+                          <td>
+                            <strong className="text-cyan">{formatPrice(order.total)}</strong>
+                            {order.paymentStatus && (
+                              <small style={{ display: 'block', color: order.paymentStatus === 'paid' ? 'var(--mint)' : 'var(--muted)' }}>
+                                {titleCase(order.paymentMethod || 'cod')} · {titleCase(order.paymentStatus)}
+                              </small>
+                            )}
+                          </td>
                           <td>
                             <select
                               className={`status-select-sm ${order.status}`}
@@ -1057,7 +1085,7 @@ export default function Admin() {
                       </div>
                       <strong>{inq.name || 'Subscriber'}</strong>
                       <span>{inq.email}</span>
-                      {inq.phone && <span>📞 {inq.phone}</span>}
+                      {inq.phone && <span>{inq.phone}</span>}
                       {inq.message && <p>{inq.message}</p>}
                       <small>{formatDate(inq.createdAt)}</small>
                     </div>

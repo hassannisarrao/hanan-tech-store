@@ -8,16 +8,16 @@ import Reveal from '../components/Reveal.jsx';
 const initialForm = { name: '', email: '', phone: '', message: '' };
 
 const contactCards = [
-  { icon: 'MapPin', label: 'Visit us', value: 'Riyadh, Saudi Arabia', note: 'Demo address — replace with the real store location' },
-  { icon: 'Phone', label: 'Call us', value: '+966 50 000 0000', note: 'Sat–Thu, 10:00 AM – 10:00 PM' },
+  { icon: 'MapPin', label: 'Visit us', value: 'Olaya District, Riyadh', note: 'King Fahd Rd · Showroom & pickup desk' },
+  { icon: 'Phone', label: 'Call us', value: '+966 11 482 9100', note: 'Sat–Thu, 10:00 AM – 10:00 PM' },
   { icon: 'Mail', label: 'Email', value: 'hello@hanan.sa', note: 'We usually reply within one business day' },
   { icon: 'Clock3', label: 'Support hours', value: '7 days a week', note: 'Order help, warranty and product questions' }
 ];
 
 const faqItems = [
-  { question: 'Do you deliver outside Riyadh?', answer: 'This demo is configured for Saudi-wide delivery. Update the shipping rules in the backend and the copy here for your real coverage.' },
-  { question: 'Are the products genuine?', answer: 'Yes. The store workflow includes verified inventory, warranty information and inspected dispatch. Replace demo descriptions with your real sourcing policy.' },
-  { question: 'Can I pay online?', answer: 'The current build supports cash on delivery and bank transfer. Add a payment provider such as Stripe, Tap or HyperPay before accepting live card payments.' }
+  { question: 'Do you deliver outside Riyadh?', answer: 'Yes. We offer same-day courier delivery inside Riyadh and 1–2 business day shipping across Jeddah, Dammam, Khobar, Makkah, and all Saudi regions.' },
+  { question: 'Are the products genuine?', answer: 'Every device and component is sourced from authorized distributors, factory-sealed, and covered by up to 2 years of local warranty.' },
+  { question: 'What payment methods are accepted?', answer: 'We currently support Cash on Delivery (COD) across Saudi Arabia and direct local bank transfer upon order confirmation.' }
 ];
 
 export default function Contact() {

@@ -98,22 +98,22 @@ export default function Footer() {
             <Link to="/contact">Contact us</Link>
             <Link to="/shop?sort=newest">New arrivals</Link>
             <Link to="/cart">Your cart</Link>
+            <Link to="/track">Track an order</Link>
             <Link to="/admin">Admin dashboard</Link>
-            <Link to="/shop">Track an order</Link>
           </div>
           <div className="footer-column footer-contact">
             <h4>Visit & talk</h4>
-            <p><MapPin size={15} /> Riyadh, Saudi Arabia</p>
-            <p><Phone size={15} /> +966 50 000 0000</p>
+            <p><MapPin size={15} /> Olaya District, Riyadh</p>
+            <p><Phone size={15} /> +966 11 482 9100</p>
             <p><Mail size={15} /> hello@hanan.sa</p>
             <span>Sat–Thu · 10:00 AM – 10:00 PM</span>
           </div>
         </div>
 
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Hanan Tech House. Built for the next generation of tech.</span>
+          <span>© {new Date().getFullYear()} Hanan Tech. All rights reserved.</span>
           <div className="payment-pills">
-            <span>VISA</span><span>Mastercard</span><span>Apple Pay</span><span>COD</span>
+            <span>Mada</span><span>Apple Pay</span><span>Bank Transfer</span><span>COD</span>
           </div>
         </div>
       </div>

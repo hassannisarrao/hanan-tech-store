@@ -102,9 +102,9 @@ export default function CategoryStories({ activeCategory = '', onSelectCategory 
         <div className="container">
           <div className="story-bar-header">
             <span className="story-bar-title">
-              <Icons.Zap size={14} className="text-cyan" /> Category Deals & Stories
+              <Icons.Zap size={14} className="text-cyan" /> Department Highlights
             </span>
-            <span className="story-bar-hint">Tap to view live category deals</span>
+            <span className="story-bar-hint">Select a department to preview deals</span>
           </div>
 
           <div className="story-circles-scroll">
@@ -137,7 +137,7 @@ export default function CategoryStories({ activeCategory = '', onSelectCategory 
                   >
                     <div
                       className={`story-ring ${isViewed ? 'viewed' : 'unviewed'}`}
-                      style={{ '--ring-gradient': story.ringGradient }}
+                      style={{ '--ring-gradient': 'linear-gradient(135deg, #38bdf8, #0284c7)' }}
                     >
                       <div
                         className="story-avatar"
@@ -149,17 +149,6 @@ export default function CategoryStories({ activeCategory = '', onSelectCategory 
                       </div>
                     </div>
                     <span className="story-label">{story.label}</span>
-                    {!isViewed && <span className="story-live-dot" />}
-                  </button>
-
-                  {/* Filter Chip Button */}
-                  <button
-                    type="button"
-                    className={`story-filter-chip ${isSelected ? 'active' : ''}`}
-                    onClick={() => onSelectCategory?.(story.id)}
-                    title={`Filter by ${story.label}`}
-                  >
-                    {isSelected ? 'Selected' : 'Filter'}
                   </button>
                 </div>
               );

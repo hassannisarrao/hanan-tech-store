@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { ordersApi, productsApi } from '../lib/api.js';
 
-export function useProducts(params = {}) {
-  const [state, setState] = useState({ items: [], pagination: null, loading: true, error: null });
+export function useProducts(params = {}, options = {}) {
+  const { skip = false } = options;
+  const [state, setState] = useState({ items: [], pagination: null, loading: !skip, error: null });
   const paramsKey = JSON.stringify(params);
 
   useEffect(() => {
+    if (skip) {
+      setState({ items: [], pagination: null, loading: false, error: null });
+      return undefined;
+    }
     const controller = new AbortController();
     setState((previous) => ({ ...previous, loading: true, error: null }));
 
@@ -21,7 +26,7 @@ export function useProducts(params = {}) {
       });
 
     return () => controller.abort();
-  }, [paramsKey]);
+  }, [paramsKey, skip]);
 
   return state;
 }

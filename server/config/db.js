@@ -15,9 +15,9 @@ export async function connectDB() {
   if (!cached.promise || mongoose.connection.readyState === 0) {
     const uri = process.env.MONGO_URI || DEFAULT_URI;
     mongoose.set('strictQuery', true);
-    cached.promise = mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 10000
-    }).then((m) => m);
+    cached.promise = mongoose
+      .connect(uri, { serverSelectionTimeoutMS: 10000 })
+      .then((m) => m);
   }
 
   try {

@@ -11,6 +11,18 @@ const specSchema = new Schema(
   { _id: false }
 );
 
+const variantSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    color: { type: String, default: '', trim: true, maxlength: 60 },
+    size: { type: String, default: '', trim: true, maxlength: 60 },
+    price: { type: Number, required: true, min: 0 },
+    stock: { type: Number, default: 10, min: 0 },
+    image: { type: String, default: null, trim: true }
+  },
+  { _id: false }
+);
+
 const productSchema = new Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 120 },
@@ -27,6 +39,7 @@ const productSchema = new Schema(
     reviewCount: { type: Number, default: 0, min: 0 },
     tags: { type: [String], default: [] },
     specs: { type: [specSchema], default: [] },
+    variants: { type: [variantSchema], default: [] },
     featured: { type: Boolean, default: false, index: true },
     isNewArrival: { type: Boolean, default: false, index: true },
     art: { type: String, enum: PRODUCT_ART_VALUES, default: 'box' },

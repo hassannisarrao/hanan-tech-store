@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowUpRight,
-  LayoutDashboard,
   Menu,
   Search,
   ShoppingBag,
@@ -14,19 +13,18 @@ import {
   Cable,
   Cpu,
   Headphones,
-  Watch,
-  ShieldCheck
+  Watch
 } from 'lucide-react';
 import Logo from './Logo.jsx';
-import AdminLoginModal from './AdminLoginModal.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { CATEGORIES } from '../../shared/catalog.js';
 
 const navItems = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/shop', label: 'Store' },
-  { to: '/shop?sort=newest', label: 'New Arrivals' },
-  { to: '/contact', label: 'Contact' }
+  { to: '/', label: 'Home', match: (loc) => loc.pathname === '/' },
+  { to: '/shop', label: 'Store', match: (loc) => loc.pathname === '/shop' && !loc.search.includes('sort=newest') },
+  { to: '/shop?sort=newest', label: 'New Arrivals', match: (loc) => loc.pathname === '/shop' && loc.search.includes('sort=newest') },
+  { to: '/track', label: 'Track Order', match: (loc) => loc.pathname.startsWith('/track') || loc.pathname.startsWith('/order') },
+  { to: '/contact', label: 'Contact', match: (loc) => loc.pathname === '/contact' }
 ];
 
 const categoryIcons = {
@@ -42,7 +40,6 @@ const categoryIcons = {
 export default function Navbar({ onToggleSearch, searchOpen, setSearchOpen }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [query, setQuery] = useState('');
   const { count, openCart } = useCart();
   const location = useLocation();
@@ -85,14 +82,13 @@ export default function Navbar({ onToggleSearch, searchOpen, setSearchOpen }) {
 
         <nav className="desktop-nav" aria-label="Main navigation">
           {navItems.map((item) => (
-            <NavLink
+            <Link
               key={item.label}
               to={item.to}
-              end={item.end}
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              className={`nav-link ${item.match(location) ? 'active' : ''}`}
             >
               {item.label}
-            </NavLink>
+            </Link>
           ))}
         </nav>
 
@@ -175,16 +171,15 @@ export default function Navbar({ onToggleSearch, searchOpen, setSearchOpen }) {
             <div className="container mobile-menu-content">
               <div className="mobile-nav-links">
                 {navItems.map((item) => (
-                  <NavLink
+                  <Link
                     key={item.label}
                     to={item.to}
-                    end={item.end}
-                    className="mobile-nav-item"
+                    className={`mobile-nav-item ${item.match(location) ? 'active' : ''}`}
                     onClick={() => setMenuOpen(false)}
                   >
                     <span>{item.label}</span>
                     <ArrowUpRight size={18} className="arrow-icon" />
-                  </NavLink>
+                  </Link>
                 ))}
               </div>
 

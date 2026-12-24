@@ -22,7 +22,10 @@ export default function ProductDetail() {
   const { identifier } = useParams();
   const navigate = useNavigate();
   const { item: product, loading, error } = useProduct(identifier);
-  const relatedData = useProducts({ category: product?.category, limit: 5, sort: 'featured' });
+  const relatedData = useProducts(
+    { category: product?.category, limit: 5, sort: 'featured' },
+    { skip: !product?.category }
+  );
   const { addItem } = useCart();
   const toast = useToast();
   const [quantity, setQuantity] = useState(1);
@@ -70,17 +73,19 @@ export default function ProductDetail() {
     const itemToAdd = {
       ...product,
       price: currentPrice,
+      stock: currentStock,
       image: currentImage,
       selectedVariant: selectedVariant ? selectedVariant.name : null
     };
     addItem(itemToAdd, quantity, true);
-    toast.success(`${product.name} ${selectedVariant ? `(${selectedVariant.name})` : ''} added to bag`);
+    toast.success(`${product.name}${selectedVariant ? ` (${selectedVariant.name})` : ''} added to bag`);
   }
 
   function handleBuyNow() {
     const itemToAdd = {
       ...product,
       price: currentPrice,
+      stock: currentStock,
       image: currentImage,
       selectedVariant: selectedVariant ? selectedVariant.name : null
     };
@@ -125,21 +130,23 @@ export default function ProductDetail() {
             </div>
           )}
 
-          <div className="detail-thumbs">
-            <span className="thumb-label">Glow Accent Finish:</span>
-            {TONE_VALUES.slice(0, 5).map((tone) => (
-              <button
-                key={tone}
-                type="button"
-                className={`thumb-btn ${activeTone === tone ? 'active' : ''}`}
-                style={{ '--swatch': TONES[tone].a }}
-                onClick={() => setActiveTone(tone)}
-                aria-label={`Show ${tone} finish`}
-              >
-                <span />
-              </button>
-            ))}
-          </div>
+          {!currentImage && (
+            <div className="detail-thumbs">
+              <span className="thumb-label">Display Finish:</span>
+              {TONE_VALUES.slice(0, 5).map((tone) => (
+                <button
+                  key={tone}
+                  type="button"
+                  className={`thumb-btn ${activeTone === tone ? 'active' : ''}`}
+                  style={{ '--swatch': TONES[tone].a }}
+                  onClick={() => setActiveTone(tone)}
+                  aria-label={`Show ${tone} finish`}
+                >
+                  <span />
+                </button>
+              ))}
+            </div>
+          )}
         </Reveal>
 
         <Reveal className="detail-info" delay={0.08}>
@@ -151,10 +158,11 @@ export default function ProductDetail() {
           <h1>{product.name} {selectedVariant ? `- ${selectedVariant.name}` : ''}</h1>
 
           <div className="detail-rating">
-            <span className="stars">
-              {Array.from({ length: 5 }, (unused, index) => (
-                <Icons.Star key={index} size={15} fill="currentColor" />
-              ))}
+            <span className="stars" aria-label={`Rated ${Number(product.rating || 4.8).toFixed(1)} out of 5`}>
+              {Array.from({ length: 5 }, (_, index) => {
+                const filled = index < Math.round(Number(product.rating || 4.8));
+                return <Icons.Star key={index} size={15} fill={filled ? 'currentColor' : 'none'} />;
+              })}
             </span>
             <strong>{Number(product.rating || 4.8).toFixed(1)}</strong>
             <span>({product.reviewCount || 42} reviews)</span>

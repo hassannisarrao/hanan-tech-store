@@ -85,4 +85,10 @@ export const inquiriesApi = {
   remove: (id, token) => request(`/inquiries/${id}`, { method: 'DELETE', token })
 };
 
+export const paymentsApi = {
+  config: () => request('/payments/config', { token: null }),
+  chargeMoyasar: (payload) => request('/payments/moyasar/charge', { method: 'POST', body: payload, token: null }),
+  verifyMoyasar: (payload) => request('/payments/moyasar/verify', { method: 'POST', body: payload, token: null })
+};
+
 export { request as apiRequest };
