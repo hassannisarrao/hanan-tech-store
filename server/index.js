@@ -24,6 +24,7 @@ const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const distPath = path.resolve(currentDirectory, '../dist');
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(helmet({
   contentSecurityPolicy: false,
   crossOriginEmbedderPolicy: false,
@@ -31,7 +32,7 @@ app.use(helmet({
 }));
 app.use(cors({ origin: true, credentials: true }));
 app.use(compression());
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '4mb' }));
 if (!isProduction) app.use(morgan('dev'));
 app.use('/api', apiLimiter);
 
@@ -52,7 +53,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api', notFound);
 
-if (isProduction) {
+if (isProduction && !process.env.VERCEL) {
   app.use(express.static(distPath, { maxAge: '1d', index: false }));
   app.get('*', (request, response) => {
     response.sendFile(path.join(distPath, 'index.html'));
@@ -61,10 +62,12 @@ if (isProduction) {
 
 app.use(errorHandler);
 
+let httpServer = null;
+
 async function start() {
   try {
     await connectDB();
-    app.listen(PORT, () => {
+    httpServer = app.listen(PORT, () => {
       console.log(`Hanan API running on http://localhost:${PORT}`);
     });
   } catch (error) {
@@ -73,10 +76,16 @@ async function start() {
   }
 }
 
-process.on('SIGINT', async () => {
+async function shutdown() {
+  if (httpServer) {
+    await new Promise((resolve) => httpServer.close(resolve));
+  }
   await disconnectDB();
   process.exit(0);
-});
+}
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
 
 const isMainModule =
   Boolean(process.argv[1]) &&

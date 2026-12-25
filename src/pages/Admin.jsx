@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import * as Icons from 'lucide-react';
@@ -18,6 +18,21 @@ import { EmptyState, Spinner } from '../components/Loader.jsx';
 import { formatDate, formatPrice, titleCase } from '../lib/format.js';
 
 const TOKEN_KEY = 'hanan-admin-token';
+
+function readStoredToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function writeStoredToken(value) {
+  try {
+    if (value) localStorage.setItem(TOKEN_KEY, value);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {}
+}
 
 const EMPTY_FORM = {
   name: '',
@@ -112,39 +127,74 @@ function formToPayload(form) {
       name: v.name.trim() || 'Option',
       color: v.color?.trim() || '',
       size: v.size?.trim() || '',
-      price: Number(v.price || form.price || 0),
-      stock: Number(v.stock || form.stock || 10),
+      price: v.price === '' || v.price == null ? Number(form.price || 0) : Number(v.price),
+      stock: v.stock === '' || v.stock == null ? Number(form.stock || 0) : Number(v.stock),
       image: v.image?.trim() || form.image?.trim() || null
     }))
   };
 }
 
-function AdminLogin({ form, onChange, onSubmit, loading }) {
-  const LockIcon = icon('LockKeyhole', 'Lock');
+function AdminLogin({ form, onChange, onSubmit, loading, error }) {
+  const [showPassword, setShowPassword] = useState(false);
   const SparkleIcon = icon('Sparkles');
   const ArrowIcon = icon('ArrowRight');
   const LoaderIcon = icon('Loader2');
+  const AlertIcon = icon('AlertCircle');
+  const EyeIcon = icon(showPassword ? 'EyeOff' : 'Eye');
 
   return (
     <section className="admin-login-layout">
       <div className="login-card-compact">
         <div className="login-header">
           <div className="store-badge"><SparkleIcon size={15} /> HANAN CONTROL</div>
-          <h1>Sign in to Store Dashboard</h1>
-          <p>Manage products, track orders, and view live earnings.</p>
+          <h1>Admin Panel Login</h1>
+          <p>Enter your admin email and password to manage products, orders, and messages.</p>
         </div>
 
         <form onSubmit={onSubmit} className="login-form-compact">
+          {error && (
+            <div className="admin-login-error" role="alert">
+              <AlertIcon size={16} />
+              <span>{error}</span>
+            </div>
+          )}
+
           <label className="form-field">
             <span>Email Address</span>
-            <input type="email" name="email" value={form.email} onChange={onChange} required placeholder="owner@hanan.sa" />
+            <input
+              type="email"
+              name="email"
+              value={form.email}
+              onChange={onChange}
+              required
+              autoComplete="username"
+              placeholder="owner@hanan.sa"
+            />
           </label>
           <label className="form-field">
             <span>Password</span>
-            <input type="password" name="password" value={form.password} onChange={onChange} required placeholder="••••••••" />
+            <div className="password-input-wrap">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                value={form.password}
+                onChange={onChange}
+                required
+                autoComplete="current-password"
+                placeholder="••••••••"
+              />
+              <button
+                type="button"
+                className="password-toggle-btn"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                <EyeIcon size={17} />
+              </button>
+            </div>
           </label>
           <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
-            {loading ? <><LoaderIcon className="spin" size={16} /> Logging in...</> : <>Login to Admin <ArrowIcon size={16} /></>}
+            {loading ? <><LoaderIcon className="spin" size={16} /> Signing in...</> : <>Sign in to Admin Panel <ArrowIcon size={16} /></>}
           </button>
         </form>
 
@@ -172,7 +222,7 @@ function StatCard({ iconName, label, value, hint, tone = 'cyan' }) {
   );
 }
 
-function ProductFormModal({ form, setForm, editing, onChange, onSubmit, onClose, saving }) {
+function ProductFormModal({ form, setForm, editing, onChange, onSubmit, onClose, saving, toast }) {
   const CloseIcon = icon('X');
   const SaveIcon = icon('Check');
   const LoaderIcon = icon('Loader2');
@@ -184,10 +234,11 @@ function ProductFormModal({ form, setForm, editing, onChange, onSubmit, onClose,
     const file = event.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
+      toast?.error('Please select a valid image file (PNG, JPG, WebP).');
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      alert('Please choose an image smaller than 2MB.');
+      toast?.error('Please choose an image smaller than 2MB.');
       return;
     }
     const reader = new FileReader();
@@ -400,15 +451,26 @@ function ProductFormModal({ form, setForm, editing, onChange, onSubmit, onClose,
                           <span>Price for this Variant (SAR) *</span>
                           <input
                             type="number"
+                            min="1"
                             value={variant.price}
                             onChange={(e) => handleVariantChange(index, 'price', e.target.value)}
                             placeholder="3999"
                           />
                         </label>
+                        <label>
+                          <span>Variant Stock *</span>
+                          <input
+                            type="number"
+                            min="0"
+                            value={variant.stock ?? 0}
+                            onChange={(e) => handleVariantChange(index, 'stock', e.target.value)}
+                            placeholder="10"
+                          />
+                        </label>
                         <label className="full">
                           <span>Variant Photo Image URL</span>
                           <input
-                            value={variant.image}
+                            value={variant.image || ''}
                             onChange={(e) => handleVariantChange(index, 'image', e.target.value)}
                             placeholder="Variant photo link..."
                           />
@@ -479,12 +541,13 @@ function ProductFormModal({ form, setForm, editing, onChange, onSubmit, onClose,
 }
 
 export default function Admin() {
-  const storedToken = localStorage.getItem(TOKEN_KEY);
-  const [token, setToken] = useState(storedToken || '');
-  const [checkingSession, setCheckingSession] = useState(Boolean(storedToken));
+  const initialToken = readStoredToken();
+  const [token, setToken] = useState(initialToken);
+  const [checkingSession, setCheckingSession] = useState(Boolean(initialToken));
   const [admin, setAdmin] = useState(null);
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState('');
   const [activeTab, setActiveTab] = useState('overview');
   const [stats, setStats] = useState(null);
   const [recentOrders, setRecentOrders] = useState([]);
@@ -498,6 +561,7 @@ export default function Admin() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const skipBootVerifyRef = useRef(false);
   const toast = useToast();
 
   const [productSearch, setProductSearch] = useState('');
@@ -509,7 +573,7 @@ export default function Admin() {
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
   const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
+    writeStoredToken('');
     setToken('');
     setAdmin(null);
     setCheckingSession(false);
@@ -537,8 +601,12 @@ export default function Admin() {
       setOrders(ordersResponse.items || []);
       setInquiries(inquiriesResponse.items || []);
     } catch (requestError) {
-      if (requestError.status === 401) logout();
-      else setError(requestError.message);
+      if (requestError.status === 401) {
+        setLoginError('Session expired. Please sign in again.');
+        logout();
+      } else {
+        setError(requestError.message);
+      }
     } finally {
       setLoading(false);
     }
@@ -552,6 +620,11 @@ export default function Admin() {
         setCheckingSession(false);
         return;
       }
+      if (skipBootVerifyRef.current) {
+        skipBootVerifyRef.current = false;
+        await loadData(token);
+        return;
+      }
       setCheckingSession(true);
       try {
         const session = await authApi.me(token);
@@ -559,7 +632,14 @@ export default function Admin() {
         setAdmin(session.admin);
         await loadData(token);
       } catch (sessionError) {
-        if (!cancelled) logout();
+        if (cancelled) return;
+        if (sessionError.status === 401) {
+          setLoginError('Your admin session expired. Please sign in again.');
+          logout();
+        } else {
+          setLoginError(sessionError.message || 'Unable to connect to the server. Please try again.');
+          setCheckingSession(false);
+        }
       } finally {
         if (!cancelled) setCheckingSession(false);
       }
@@ -571,21 +651,29 @@ export default function Admin() {
 
   function handleLoginChange(event) {
     const { name, value } = event.target;
+    setLoginError('');
     setLoginForm((current) => ({ ...current, [name]: value }));
   }
 
   async function handleLogin(event) {
     event.preventDefault();
     setLoginLoading(true);
+    setLoginError('');
     try {
-      const response = await authApi.login(loginForm);
-      localStorage.setItem(TOKEN_KEY, response.token);
-      setToken(response.token);
+      const response = await authApi.login({
+        email: loginForm.email.trim(),
+        password: loginForm.password
+      });
+      writeStoredToken(response.token);
+      skipBootVerifyRef.current = true;
       setAdmin(response.admin);
+      setToken(response.token);
       setCheckingSession(false);
       toast.success(`Welcome, ${response.admin.name}`);
-    } catch (loginError) {
-      toast.error(loginError.message);
+    } catch (err) {
+      const message = err.message || 'Invalid email or password';
+      setLoginError(message);
+      toast.error(message);
     } finally {
       setLoginLoading(false);
     }
@@ -647,6 +735,7 @@ export default function Admin() {
       await ordersApi.updateStatus(order._id, status, token);
       setOrders((current) => current.map((item) => (item._id === order._id ? { ...item, status } : item)));
       toast.success(`Order ${order.orderNumber} updated`);
+      await loadData(token);
     } catch (statusError) {
       toast.error(statusError.message);
     }
@@ -666,7 +755,6 @@ export default function Admin() {
     const updated = stories.map((s) => (s.id === id ? { ...s, [field]: value } : s));
     setStoriesState(updated);
     saveStories(updated);
-    toast.info('Category story updated!');
   }
 
   const filteredProducts = useMemo(() => {
@@ -695,7 +783,15 @@ export default function Admin() {
   }
 
   if (!token || !admin) {
-    return <AdminLogin form={loginForm} onChange={handleLoginChange} onSubmit={handleLogin} loading={loginLoading} />;
+    return (
+      <AdminLogin
+        form={loginForm}
+        onChange={handleLoginChange}
+        onSubmit={handleLogin}
+        loading={loginLoading}
+        error={loginError}
+      />
+    );
   }
 
   const navItems = [
@@ -758,6 +854,15 @@ export default function Admin() {
           </div>
 
           <div className="topbar-btns">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => loadData(token)}
+              disabled={loading}
+              title="Refresh dashboard data"
+            >
+              <DynamicIcon name="RefreshCw" size={14} className={loading ? 'spin' : ''} /> Refresh
+            </button>
             <button type="button" className="btn btn-primary btn-sm" onClick={openCreate}>
               <DynamicIcon name="Plus" size={16} /> Add Product
             </button>
@@ -1107,6 +1212,7 @@ export default function Admin() {
             onSubmit={handleSave}
             onClose={() => setShowForm(false)}
             saving={saving}
+            toast={toast}
           />
         )}
       </AnimatePresence>

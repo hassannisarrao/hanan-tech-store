@@ -195,12 +195,25 @@ router.patch(
     const existing = await Order.findById(request.params.id);
     if (!existing) throw new ApiError(404, 'Order not found');
 
+    if (existing.status === status) {
+      return response.json({ message: 'Order status updated', order: existing });
+    }
+
     const wasCancelled = existing.status === 'cancelled';
     const willCancel = status === 'cancelled';
 
     if (!wasCancelled && willCancel) {
+      const updated = await Order.findOneAndUpdate(
+        { _id: existing._id, status: { $ne: 'cancelled' } },
+        { $set: { status: 'cancelled' } },
+        { new: true }
+      );
+      if (!updated) {
+        const current = await Order.findById(existing._id);
+        return response.json({ message: 'Order status updated', order: current });
+      }
       await Promise.all(
-        existing.items.map((item) =>
+        updated.items.map((item) =>
           item.variantName
             ? Product.updateOne(
                 { _id: item.product, 'variants.name': item.variantName },
@@ -209,29 +222,61 @@ router.patch(
             : Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } })
         )
       );
-    } else if (wasCancelled && !willCancel) {
-      for (const item of existing.items) {
-        const result = item.variantName
-          ? await Product.updateOne(
-              {
-                _id: item.product,
-                variants: { $elemMatch: { name: item.variantName, stock: { $gte: item.quantity } } }
-              },
-              { $inc: { 'variants.$.stock': -item.quantity } }
-            )
-          : await Product.updateOne(
-              { _id: item.product, stock: { $gte: item.quantity } },
-              { $inc: { stock: -item.quantity } }
-            );
-        if (result.modifiedCount !== 1) {
-          throw new ApiError(409, `${item.name} does not have enough stock to reopen this order`);
+      return response.json({ message: 'Order status updated', order: updated });
+    }
+
+    if (wasCancelled && !willCancel) {
+      const decremented = [];
+      try {
+        for (const item of existing.items) {
+          const result = item.variantName
+            ? await Product.updateOne(
+                {
+                  _id: item.product,
+                  variants: { $elemMatch: { name: item.variantName, stock: { $gte: item.quantity } } }
+                },
+                { $inc: { 'variants.$.stock': -item.quantity } }
+              )
+            : await Product.updateOne(
+                { _id: item.product, stock: { $gte: item.quantity } },
+                { $inc: { stock: -item.quantity } }
+              );
+          if (result.modifiedCount !== 1) {
+            throw new ApiError(409, `${item.name} does not have enough stock to reopen this order`);
+          }
+          decremented.push(item);
         }
+
+        const updated = await Order.findOneAndUpdate(
+          { _id: existing._id, status: 'cancelled' },
+          { $set: { status } },
+          { new: true }
+        );
+        if (!updated) {
+          throw new ApiError(409, 'Order status changed concurrently. Please refresh and try again.');
+        }
+        return response.json({ message: 'Order status updated', order: updated });
+      } catch (err) {
+        await Promise.all(
+          decremented.map((item) =>
+            item.variantName
+              ? Product.updateOne(
+                  { _id: item.product, 'variants.name': item.variantName },
+                  { $inc: { 'variants.$.stock': item.quantity } }
+                )
+              : Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } })
+          )
+        );
+        throw err;
       }
     }
 
-    existing.status = status;
-    await existing.save();
-    response.json({ message: 'Order status updated', order: existing });
+    const updated = await Order.findByIdAndUpdate(
+      existing._id,
+      { $set: { status } },
+      { new: true }
+    );
+    response.json({ message: 'Order status updated', order: updated });
   })
 );
 

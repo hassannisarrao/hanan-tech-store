@@ -24,6 +24,12 @@ export function errorHandler(error, request, response, next) {
   } else if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
     statusCode = 401;
     message = 'Session expired. Please sign in again.';
+  } else if (error.type === 'entity.too.large') {
+    statusCode = 413;
+    message = 'Uploaded data is too large. Use an image smaller than 2MB.';
+  } else if (error.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'Invalid JSON request body';
   }
 
   if (statusCode >= 500) console.error(error);

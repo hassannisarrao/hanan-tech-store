@@ -5,7 +5,8 @@ import Admin from './Admin.jsx';
 
 export default function NotFound() {
   const location = useLocation();
-  if (location.pathname.toLowerCase().includes('admin')) {
+  const normalizedPath = location.pathname.toLowerCase();
+  if (normalizedPath === '/admin' || normalizedPath.startsWith('/admin/')) {
     return <Admin />;
   }
 

@@ -104,14 +104,22 @@ router.put(
       throw new ApiError(400, 'Invalid product id');
     }
     const data = validate(productUpdateSchema, request.body);
+    const existing = await Product.findById(request.params.id);
+    if (!existing) throw new ApiError(404, 'Product not found');
+
+    const effectivePrice = data.price !== undefined ? data.price : existing.price;
+    const effectiveOldPrice = data.oldPrice !== undefined ? data.oldPrice : existing.oldPrice;
+    if (effectiveOldPrice != null && effectiveOldPrice <= effectivePrice) {
+      throw new ApiError(400, 'Old price must be greater than the current price');
+    }
+
     if (data.name) {
-      data.slug = slugify(data.name);
+      data.slug = slugify(data.name) || `product-${String(existing._id).slice(-8)}`;
     }
     const product = await Product.findByIdAndUpdate(request.params.id, { $set: data }, {
       new: true,
       runValidators: true
     });
-    if (!product) throw new ApiError(404, 'Product not found');
     response.json({ message: 'Product updated', item: product });
   })
 );
