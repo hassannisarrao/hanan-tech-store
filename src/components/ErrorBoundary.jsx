@@ -16,15 +16,26 @@ export default class ErrorBoundary extends Component {
   }
 
   handleReset = () => {
-    try {
-      localStorage.removeItem('hanan-admin-token');
-    } catch {}
+    const isAdminRoute =
+      typeof window !== 'undefined' &&
+      (window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/'));
+
+    if (isAdminRoute) {
+      try {
+        localStorage.removeItem('hanan-admin-token');
+      } catch {}
+    }
+
     this.setState({ hasError: false, error: null });
-    window.location.href = '/admin';
+    window.location.href = isAdminRoute ? '/admin' : '/';
   };
 
   render() {
     if (this.state.hasError) {
+      const isAdminRoute =
+        typeof window !== 'undefined' &&
+        (window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/'));
+
       return (
         <div style={{
           minHeight: '100vh',
@@ -55,7 +66,9 @@ export default class ErrorBoundary extends Component {
             }}>
               <AlertTriangle size={28} />
             </div>
-            <h2 style={{ margin: '0 0 8px', fontSize: '1.4rem' }}>Admin Dashboard Notice</h2>
+            <h2 style={{ margin: '0 0 8px', fontSize: '1.4rem' }}>
+              {isAdminRoute ? 'Admin Dashboard Notice' : 'Something went wrong'}
+            </h2>
             <p style={{ color: '#8b949e', fontSize: '0.88rem', margin: '0 0 20px' }}>
               {this.state.error?.message || 'An unexpected rendering error occurred.'}
             </p>
@@ -74,7 +87,7 @@ export default class ErrorBoundary extends Component {
                 gap: '8px'
               }}
             >
-              <RefreshCw size={16} /> Reset Admin Session
+              <RefreshCw size={16} /> {isAdminRoute ? 'Reset Admin Session' : 'Back to Storefront'}
             </button>
           </div>
         </div>

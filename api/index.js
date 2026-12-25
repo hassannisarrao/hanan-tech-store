@@ -6,6 +6,11 @@ export default async function handler(req, res) {
     await connectDB();
   } catch (err) {
     console.error('Vercel DB Connection Error:', err);
+    if (!req.url?.startsWith('/api/health')) {
+      return res.status(503).json({
+        message: 'Database connection unavailable. Please check MONGO_URI and Atlas network access.'
+      });
+    }
   }
   return app(req, res);
 }

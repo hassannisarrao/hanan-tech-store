@@ -51,8 +51,9 @@ const productSchema = new Schema(
 );
 
 productSchema.pre('validate', function generateSlug(next) {
-  if (this.isNew || this.isModified('name')) {
-    this.slug = slugify(this.name);
+  if (this.isNew || this.isModified('name') || !this.slug) {
+    const base = slugify(this.name || '');
+    this.slug = base || `product-${String(this._id).slice(-8)}`;
   }
   next();
 });

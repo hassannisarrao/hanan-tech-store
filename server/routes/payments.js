@@ -123,6 +123,7 @@ router.post(
 
 router.post(
   '/moyasar/verify',
+  orderLimiter,
   asyncHandler(async (request, response) => {
     const { orderNumber, paymentId } = validate(moyasarVerifySchema, request.body);
     const secretKey = process.env.MOYASAR_SECRET_KEY;
@@ -136,6 +137,14 @@ router.post(
       return response.json({ status: 'paid', order });
     }
 
+    const alreadyUsed = await Order.findOne({
+      paymentId,
+      _id: { $ne: order._id }
+    }).lean();
+    if (alreadyUsed) {
+      throw new ApiError(409, 'This payment reference has already been used for another order');
+    }
+
     const moyasarRes = await fetch(`${MOYASAR_API}/${encodeURIComponent(paymentId)}`, {
       headers: {
         Authorization: getMoyasarAuthHeader(secretKey),
@@ -146,6 +155,11 @@ router.post(
     const payment = await moyasarRes.json().catch(() => ({}));
     if (!moyasarRes.ok) {
       throw new ApiError(400, payment?.message || 'Unable to verify payment with Moyasar');
+    }
+
+    const metadataOrderNumber = payment.metadata?.orderNumber;
+    if (metadataOrderNumber && metadataOrderNumber !== order.orderNumber) {
+      throw new ApiError(400, 'Payment does not match this order');
     }
 
     const expectedHalalas = Math.round(Number(order.total) * 100);

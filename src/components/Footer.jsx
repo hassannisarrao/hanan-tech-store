@@ -99,7 +99,7 @@ export default function Footer() {
             <Link to="/shop?sort=newest">New arrivals</Link>
             <Link to="/cart">Your cart</Link>
             <Link to="/track">Track an order</Link>
-            <Link to="/admin">Admin dashboard</Link>
+            <Link to="/admin">Admin Panel</Link>
           </div>
           <div className="footer-column footer-contact">
             <h4>Visit & talk</h4>

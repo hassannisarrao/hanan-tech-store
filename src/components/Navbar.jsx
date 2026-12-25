@@ -13,7 +13,7 @@ import {
   Cable,
   Cpu,
   Headphones,
-  LogIn,
+  ShieldCheck,
   Watch
 } from 'lucide-react';
 import Logo from './Logo.jsx';
@@ -91,17 +91,16 @@ export default function Navbar({ onToggleSearch, searchOpen, setSearchOpen }) {
               {item.label}
             </Link>
           ))}
+          <Link
+            to="/admin"
+            className={`admin-shortcut ${location.pathname === '/admin' || location.pathname.startsWith('/admin/') ? 'active' : ''}`}
+          >
+            <ShieldCheck size={15} />
+            Admin Panel
+          </Link>
         </nav>
 
         <div className="nav-actions">
-          <Link
-            to="/admin"
-            className={`admin-shortcut ${location.pathname.startsWith('/admin') ? 'active' : ''}`}
-          >
-            <LogIn size={15} />
-            Admin login
-          </Link>
-
           <button
             type="button"
             className={`icon-button search-trigger ${searchOpen ? 'active' : ''}`}
@@ -192,11 +191,11 @@ export default function Navbar({ onToggleSearch, searchOpen, setSearchOpen }) {
                 ))}
                 <Link
                   to="/admin"
-                  className={`mobile-nav-item ${location.pathname.startsWith('/admin') ? 'active' : ''}`}
+                  className={`mobile-nav-item ${location.pathname === '/admin' || location.pathname.startsWith('/admin/') ? 'active' : ''}`}
                   onClick={() => setMenuOpen(false)}
                 >
-                  <span>Admin login</span>
-                  <LogIn size={18} />
+                  <span>Admin Panel</span>
+                  <ShieldCheck size={18} />
                 </Link>
               </div>
 

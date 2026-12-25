@@ -32,7 +32,7 @@ function MainLayout() {
   const [searchOpen, setSearchOpen] = useState(false);
   const location = useLocation();
   const normalizedPath = location.pathname.toLowerCase();
-  const isAdminPage = normalizedPath.includes('admin');
+  const isAdminPage = normalizedPath === '/admin' || normalizedPath.startsWith('/admin/');
 
   const toggleSearch = () => setSearchOpen((prev) => !prev);
 
@@ -58,7 +58,7 @@ function MainLayout() {
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         >
-          <Routes>
+          <Routes location={location}>
             <Route path="/admin/*" element={<Admin />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/" element={<Home />} />
