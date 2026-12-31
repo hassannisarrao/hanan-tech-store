@@ -152,6 +152,11 @@ export default function Checkout() {
           window.location.href = paymentResult.transactionUrl;
           return;
         }
+
+        if (paymentResult.status !== 'paid') {
+          setCardError('Card payment was not completed. Please try again or use another method.');
+          return;
+        }
       }
 
       idempotencyKeyRef.current = '';
