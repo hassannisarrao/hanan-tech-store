@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import * as Icons from 'lucide-react';
@@ -48,6 +48,27 @@ export default function Checkout() {
   const [pendingOrderNumber, setPendingOrderNumber] = useState(null);
   const [cardError, setCardError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [moyasarEnabled, setMoyasarEnabled] = useState(true);
+  const idempotencyKeyRef = useRef('');
+
+  useEffect(() => {
+    let cancelled = false;
+    paymentsApi
+      .config()
+      .then((config) => {
+        if (!cancelled) setMoyasarEnabled(Boolean(config.moyasarEnabled));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!moyasarEnabled && form.paymentMethod === 'card') {
+      setForm((current) => ({ ...current, paymentMethod: 'cash-on-delivery' }));
+    }
+  }, [moyasarEnabled, form.paymentMethod]);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -109,11 +130,13 @@ export default function Checkout() {
         });
         orderNumber = response.order.orderNumber;
         setPendingOrderNumber(orderNumber);
+        idempotencyKeyRef.current = crypto.randomUUID();
       }
 
       if (form.paymentMethod === 'card') {
         const paymentResult = await paymentsApi.chargeMoyasar({
           orderNumber,
+          idempotencyKey: idempotencyKeyRef.current,
           card: {
             name: card.name.trim(),
             number: card.number,
@@ -124,12 +147,14 @@ export default function Checkout() {
         });
 
         if (paymentResult.status === 'initiated' && paymentResult.transactionUrl) {
+          idempotencyKeyRef.current = '';
           clearCart();
           window.location.href = paymentResult.transactionUrl;
           return;
         }
       }
 
+      idempotencyKeyRef.current = '';
       clearCart();
       toast.success('Order placed successfully');
       navigate(`/order/${orderNumber}`);
@@ -187,15 +212,21 @@ export default function Checkout() {
               <div className="payment-methods">
                 {PAYMENT_METHODS.map((method) => {
                   const Icon = Icons[method.icon] || Icons.CreditCard;
-                  const hint =
-                    method.value === 'card'
-                      ? 'Instant SAR checkout via Moyasar'
-                      : method.value === 'cash-on-delivery'
-                      ? 'Pay when your order arrives'
-                      : 'Transfer details shared after confirmation';
+                  const cardDisabled = method.value === 'card' && !moyasarEnabled;
+                  const hint = cardDisabled
+                    ? 'Card payments are temporarily unavailable'
+                    : method.value === 'card'
+                    ? 'Instant SAR checkout via Moyasar'
+                    : method.value === 'cash-on-delivery'
+                    ? 'Pay when your order arrives'
+                    : 'Transfer details shared after confirmation';
                   return (
-                    <label key={method.value} className={`payment-card ${form.paymentMethod === method.value ? 'active' : ''}`}>
-                      <input type="radio" name="paymentMethod" value={method.value} checked={form.paymentMethod === method.value} onChange={handleChange} />
+                    <label
+                      key={method.value}
+                      className={`payment-card ${form.paymentMethod === method.value ? 'active' : ''}`}
+                      style={cardDisabled ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+                    >
+                      <input type="radio" name="paymentMethod" value={method.value} checked={form.paymentMethod === method.value} onChange={handleChange} disabled={cardDisabled} />
                       <span className="payment-icon"><Icon size={20} /></span>
                       <span><strong>{method.label}</strong><small>{hint}</small></span>
                       <i />

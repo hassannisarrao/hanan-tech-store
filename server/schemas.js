@@ -137,6 +137,8 @@ export const statusSchema = z.object({
 
 export const moyasarChargeSchema = z.object({
   orderNumber: z.string().trim().min(4).max(60),
+  // Optional UUID used as Moyasar's given_id so retries never double-charge.
+  idempotencyKey: z.string().uuid('Invalid idempotency key').optional(),
   card: z.object({
     name: z.string().trim().min(2).max(100),
     number: z
