@@ -64,12 +64,6 @@ export default function Checkout() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!moyasarEnabled && form.paymentMethod === 'card') {
-      setForm((current) => ({ ...current, paymentMethod: 'cash-on-delivery' }));
-    }
-  }, [moyasarEnabled, form.paymentMethod]);
-
   function handleChange(event) {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
@@ -220,11 +214,7 @@ export default function Checkout() {
                   const cardDisabled = method.value === 'card' && !moyasarEnabled;
                   const hint = cardDisabled
                     ? 'Card payments are temporarily unavailable'
-                    : method.value === 'card'
-                    ? 'Instant SAR checkout via Moyasar'
-                    : method.value === 'cash-on-delivery'
-                    ? 'Pay when your order arrives'
-                    : 'Transfer details shared after confirmation';
+                    : 'Instant SAR checkout via Moyasar';
                   return (
                     <label
                       key={method.value}
