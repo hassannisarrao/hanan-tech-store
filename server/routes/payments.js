@@ -176,18 +176,21 @@ router.post(
   orderLimiter,
   asyncHandler(async (request, response) => {
     const { orderNumber, paymentId } = validate(moyasarVerifySchema, request.body);
-    const secretKey = process.env.MOYASAR_SECRET_KEY;
-    if (!secretKey) {
-      throw new ApiError(
-        503,
-        'Server-side payment verification is not configured. Add MOYASAR_SECRET_KEY (and allowlist the server IP) or set MOYASAR_WEBHOOK_SECRET.'
-      );
-    }
-
     const order = await Order.findOne({ orderNumber });
     if (!order) throw new ApiError(404, 'Order not found');
     if (order.paymentStatus === 'paid') {
       return response.json({ status: 'paid', order });
+    }
+
+    const secretKey = process.env.MOYASAR_SECRET_KEY;
+    if (!secretKey) {
+      // No secret key (webhook-only setup): the webhook is the source of truth.
+      // Report whatever status it has recorded so far.
+      return response.json({
+        status: order.paymentStatus === 'failed' ? 'failed' : 'pending',
+        message: 'Payment is being confirmed. Refresh in a moment.',
+        order
+      });
     }
 
     const alreadyUsed = await Order.findOne({
