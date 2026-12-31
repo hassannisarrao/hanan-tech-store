@@ -36,7 +36,7 @@ const orderSchema = new Schema(
     total: { type: Number, required: true, min: 0 },
     coupon: { type: String, default: null },
     status: { type: String, enum: ORDER_STATUSES, default: 'pending', index: true },
-    paymentMethod: { type: String, enum: PAYMENT_METHOD_VALUES, default: 'cash-on-delivery' },
+    paymentMethod: { type: String, enum: PAYMENT_METHOD_VALUES, default: 'card' },
     paymentStatus: { type: String, enum: ['unpaid', 'pending', 'paid', 'failed'], default: 'unpaid', index: true },
     paymentId: { type: String, default: null },
     paymentGateway: { type: String, default: null }

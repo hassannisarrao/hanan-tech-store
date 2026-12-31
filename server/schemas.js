@@ -121,7 +121,7 @@ export const orderCreateSchema = z.object({
     .transform((value) => value.toUpperCase())
     .nullable()
     .optional(),
-  paymentMethod: z.enum(PAYMENT_METHOD_VALUES).default('cash-on-delivery')
+  paymentMethod: z.enum(PAYMENT_METHOD_VALUES).default('card')
 });
 
 export const orderQuerySchema = z.object({
